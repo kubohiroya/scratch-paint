@@ -66,6 +66,7 @@ const PaintEditorComponent = props => (
             <div className={styles.editorContainerTop}>
                 {/* First row */}
                 <div className={styles.row}>
+                    {props.toolbarStart}
                     <FixedToolsContainer
                         canRedo={props.canRedo}
                         canUndo={props.canUndo}
@@ -340,6 +341,7 @@ PaintEditorComponent.propTypes = {
     name: PropTypes.string,
     onChangeTheme: PropTypes.func.isRequired,
     onManageFonts: PropTypes.func,
+    toolbarStart: PropTypes.node,
     onRedo: PropTypes.func.isRequired,
     onSwitchToBitmap: PropTypes.func.isRequired,
     onSwitchToVector: PropTypes.func.isRequired,
