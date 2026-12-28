@@ -440,7 +440,7 @@ const getTrimmedRaster = function (shouldInsert) {
     return trimmedRaster;
 };
 
-const convertToBitmap = function (clearSelectedItems, onUpdateImage, optFontInlineFn, isCurrent = () => true) {
+const convertToBitmap = function (clearSelectedItems, onUpdateImage, optFontInlineFn) {
     // @todo if the active layer contains only rasters, drawing them directly to the raster layer
     // would be more efficient.
 
@@ -469,7 +469,6 @@ const convertToBitmap = function (clearSelectedItems, onUpdateImage, optFontInli
     // Put anti-aliased SVG into image, and dump image back into canvas
     const img = new Image();
     img.onload = () => {
-        if (!isCurrent()) return;
         if (img.width && img.height) {
             getRaster().drawImage(
                 img,
@@ -489,12 +488,10 @@ const convertToBitmap = function (clearSelectedItems, onUpdateImage, optFontInli
         onUpdateImage(false /* skipSnapshot */, Formats.BITMAP /* formatOverride */);
     };
     img.onerror = () => {
-        if (!isCurrent()) return;
         // Fallback if browser does not support SVG data URIs in images.
         // The problem with rasterize is that it will anti-alias.
         const raster = paper.project.activeLayer.rasterize(72, false /* insert */);
         raster.onLoad = () => {
-            if (!isCurrent()) return;
             if (raster.canvas.width && raster.canvas.height) {
                 getRaster().drawImage(raster.canvas, raster.bounds.topLeft);
             }
