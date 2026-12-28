@@ -43,9 +43,7 @@ window.paper = paper;
  *     rtl={true|false}
  *     onUpdateImage={handleUpdateImageFunction}
  *     zoomLevelId={optionalZoomLevelId}
- *     toolbarStart={optionalNode}
- *     beginImageConversion={optionalFunction}
- *     cancelImageConversion={optionalFunction}
+ *     extendEditor={optionalFunction}
  * />
  *
  * `image`: may either be nothing, an SVG string or a base64 data URI)
@@ -75,12 +73,7 @@ window.paper = paper;
  * zoom level. When a new zoom level ID is encountered, the paint editor will zoom to
  * fit the current costume comfortably. Leave undefined to perform no zoom to fit.
  *
- * `toolbarStart`: Shown at the start of the first toolbar row.
- *
- * `beginImageConversion`: Called when a vector image starts converting to a bitmap. Returns a function that tells
- * whether the result is still wanted once the image has loaded. The image stays a vector image until then.
- *
- * `cancelImageConversion`: Called when the user starts drawing while an image may still be converting.
+ * `extendEditor`: Called with each new editor before its methods are bound, so the host can replace them.
  */
 class PaintEditor extends React.Component {
     static get ZOOM_INCREMENT () {
@@ -88,9 +81,9 @@ class PaintEditor extends React.Component {
     }
     constructor (props) {
         super(props);
+        if (props.extendEditor) props.extendEditor(this);
         bindAll(this, [
             'switchModeForFormat',
-            'handleConvertToBitmap',
             'onMouseDown',
             'onMouseUp',
             'setCanvas',
@@ -150,8 +143,7 @@ class PaintEditor extends React.Component {
 
         if (this.props.format === Formats.VECTOR && isBitmap(prevProps.format)) {
             convertToVector(this.props.clearSelectedItems, this.props.onUpdateImage);
-        } else if (isVector(prevProps.format) && this.props.format === Formats.BITMAP &&
-            !this.props.beginImageConversion) {
+        } else if (isVector(prevProps.format) && this.props.format === Formats.BITMAP) {
             convertToBitmap(this.props.clearSelectedItems, this.props.onUpdateImage, this.props.fontInlineFn);
         }
     }
@@ -162,12 +154,6 @@ class PaintEditor extends React.Component {
         document.removeEventListener('touchstart', this.onMouseDown);
         document.removeEventListener('mouseup', this.onMouseUp);
         document.removeEventListener('touchend', this.onMouseUp);
-    }
-    handleConvertToBitmap () {
-        convertToBitmap(this.props.clearSelectedItems, (...args) => {
-            this.props.onUpdateImage(...args);
-            this.props.handleSwitchToBitmap();
-        }, this.props.fontInlineFn, this.props.beginImageConversion());
     }
     switchModeForFormat (newFormat) {
         if ((isVector(newFormat) && (this.props.mode in VectorModes)) ||
@@ -278,7 +264,6 @@ class PaintEditor extends React.Component {
         this.setState({textArea: element});
     }
     onMouseDown (event) {
-        if (event.target === this.canvas && this.props.cancelImageConversion) this.props.cancelImageConversion();
         if (event.target === paper.view.element &&
                 document.activeElement instanceof HTMLInputElement) {
             document.activeElement.blur();
@@ -364,14 +349,12 @@ class PaintEditor extends React.Component {
                 setTextArea={this.setTextArea}
                 textArea={this.state.textArea}
                 theme={this.getEffectiveTheme()}
-                toolbarStart={this.props.toolbarStart}
                 width={this.props.width}
                 zoomLevelId={this.props.zoomLevelId}
                 onChangeTheme={this.handleChangeTheme}
                 onManageFonts={this.props.onManageFonts}
                 onRedo={this.props.onRedo}
-                onSwitchToBitmap={this.props.beginImageConversion ?
-                    this.handleConvertToBitmap : this.props.handleSwitchToBitmap}
+                onSwitchToBitmap={this.props.handleSwitchToBitmap}
                 onSwitchToVector={this.props.handleSwitchToVector}
                 onUndo={this.props.onUndo}
                 onUpdateImage={this.props.onUpdateImage}
@@ -396,9 +379,7 @@ PaintEditor.propTypes = {
     onManageFonts: PropTypes.func,
     format: PropTypes.oneOf(Object.keys(Formats)), // Internal, up-to-date data format
     fontInlineFn: PropTypes.func,
-    beginImageConversion: PropTypes.func,
-    cancelImageConversion: PropTypes.func,
-    toolbarStart: PropTypes.node,
+    extendEditor: PropTypes.func,
     handleSwitchToBitmap: PropTypes.func.isRequired,
     handleSwitchToVector: PropTypes.func.isRequired,
     image: PropTypes.oneOfType([
